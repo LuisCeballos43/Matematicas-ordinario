@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Árbol Binario de Búsqueda Interactivo</title>
+
+<style>
+    /* ----- ESTILOS GENERALES DE LA PÁGINA ----- */
+    body {
+        background-color: #0d0d0d; /* Fondo oscuro */
+        font-family: Arial, sans-serif;
+        color: white; /* Texto blanco */
+        text-align: center;
+    }
+
+    h1 { color: #b56bff; } /* Título principal en morado */
+
+    .container { margin-top: 20px; }
+
+    /* Estilo de inputs y botones */
+    input, button {
+        padding: 10px;
+        margin: 5px;
+        border-radius: 8px;
+        border: none;
+        font-size: 16px;
+    }
+
+    input {
+        width: 150px;
+        background-color: #1d1d1d;
+        color: white;
+    }
+
+    button {
+        background-color: #9d4edd;
+        color: white;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    button:hover { background-color: #b675ff; }
+
+    /* ----- CONTENEDOR VISUAL DEL ÁRBOL ----- */
+    #treeContainer {
+        position: relative;  
+        margin: 20px auto;
+        border: 2px solid #8a2be2;  /* Borde morado */
+        background-color: #111;
+        overflow: visible; /* Permite que el árbol crezca sin recortarse */
+        padding-bottom: 80px;
+    }
+
+    /* Estilo visual de cada nodo */
+    .node {
+        position: absolute;
+        padding: 10px;
+        background-color: #7a2df5;
+        border-radius: 50%; /* Forma circular */
+        width: 45px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        border: 2px solid #d1afff;
+    }
+
+    /* Líneas entre nodos */
+    .line {
+        position: absolute;
+        background-color: #b56bff;
+        height: 3px;
+        transform-origin: 0 0;
+    }
+
+    /* Tabla para comparación de tiempos */
+    table {
+        margin: 20px auto;
+        border-collapse: collapse;
+        width: 60%;
+        background-color: #1a1a1a;
+        color: white;
+    }
+
+    table, td, th {
+        border: 1px solid #7a2df5;
+        padding: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Árbol Binario de Búsqueda Interactivo</h1>
+
+<!-- Sección de botones interactivos -->
+<div class="container">
+    <input id="valueInput" type="number" placeholder="Valor">
+    <button onclick="insertValue()">Insertar</button>
+    <button onclick="deleteValue()">Eliminar</button>
+    <button onclick="searchValue()">Buscar</button>
+    <button onclick="runTimeTests()">Pruebas de Tiempos</button>
+</div>
+
+<h2>Recorridos</h2>
+<button onclick="showTraversals()">Mostrar Recorridos</button>
+<p id="traversals"></p>
+
+<h2>Altura del Árbol</h2>
+<p id="altura"></p>
+
+<h2>Comparación de tiempos</h2>
+<table id="timeTable">
+    <tr>
+        <th>Valor</th>
+        <th>Búsqueda Lineal (ms)</th>
+        <th>Búsqueda ABB (ms)</th>
+        <th>Método Más Rápido</th>
+    </tr>
+</table>
+
+<h2>Árbol Binario Visible Completo</h2>
+<div id="treeContainer"></div>
+
+<script>
+/* ============================================================
+   CLASE NODE: Representa cada nodo del ABB
+   ============================================================ */
+class Node {
+    constructor(value) {
+        this.value = value; // Valor numérico del nodo
+        this.left = null;   // Hijo izquierdo
+        this.right = null;  // Hijo derecho
+    }
+}
+
+/* ============================================================
+   CLASE BST: Implementación completa del Árbol Binario de Búsqueda
+   ============================================================ */
+class BST {
+    constructor() {
+        this.root = null; // Nodo raíz del árbol
+    }
+
+    /* ----- INSERTAR VALOR ----- */
+    insert(value) {
+        this.root = this.#insertRec(this.root, value);
+    }
+
+    /* Inserción recursiva */
+    #insertRec(node, value) {
+        if (!node) return new Node(value); // Si no existe nodo, se crea
+
+        if (value < node.value)  
+            node.left = this.#insertRec(node.left, value);
+        else if (value > node.value)  
+            node.right = this.#insertRec(node.right, value);
+
+        return node;
+    }
+
+    /* ----- BÚSQUEDA ----- */
+    search(value) {
+        return this.#searchRec(this.root, value);
+    }
+
+    #searchRec(node, value) {
+        if (!node) return false;
+        if (value === node.value) return true;
+
+        return value < node.value
+            ? this.#searchRec(node.left, value)
+            : this.#searchRec(node.right, value);
+    }
+
+    /* ----- ELIMINACIÓN DE NODOS ----- */
+    delete(value) {
+        this.root = this.#deleteRec(this.root, value);
+    }
+
+    #deleteRec(node, value) {
+        if (!node) return null;
+
+        if (value < node.value) {
+            node.left = this.#deleteRec(node.left, value);
+
+        } else if (value > node.value) {
+            node.right = this.#deleteRec(node.right, value);
+
+        } else {
+            /* CASO 1: Nodo hoja */
+            if (!node.left && !node.right) return null;
+
+            /* CASO 2: Nodo con un hijo */
+            if (!node.left) return node.right;
+            if (!node.right) return node.left;
+
+            /* CASO 3: Nodo con dos hijos */
+            let minNode = this.#min(node.right);
+            node.value = minNode.value;
+            node.right = this.#deleteRec(node.right, minNode.value);
+        }
+        return node;
+    }
+
+    /* Encuentra el valor mínimo (hijo más a la izquierda) */
+    #min(node) {
+        while (node.left) node = node.left;
+        return node;
+    }
+
+    /* ----- RECORRIDOS ----- */
+    preorder(node, arr) {
+        if (!node) return;
+        arr.push(node.value);
+        this.preorder(node.left, arr);
+        this.preorder(node.right, arr);
+    }
+
+    inorder(node, arr) {
+        if (!node) return;
+        this.inorder(node.left, arr);
+        arr.push(node.value);
+        this.inorder(node.right, arr);
+    }
+
+    postorder(node, arr) {
+        if (!node) return;
+        this.postorder(node.left, arr);
+        this.postorder(node.right, arr);
+        arr.push(node.value);
+    }
+
+    /* ----- ALTURA DEL ÁRBOL ----- */
+    height(node = this.root) {
+        if (!node) return 0;
+        return 1 + Math.max(this.height(node.left), this.height(node.right));
+    }
+}
+
+/* ============================================================
+   VARIABLES GLOBALES
+   ============================================================ */
+const tree = new BST();  // Instancia única del ABB
+let dataset = [];        // Arreglo usado para búsqueda lineal
+
+/* ============================================================
+   ACCIONES DE BOTONES
+   ============================================================ */
+
+/* Insertar un valor desde el input */
+function insertValue() {
+    let v = parseInt(valueInput.value);
+
+    if (!isNaN(v)) {
+        tree.insert(v);
+        dataset.push(v); // Se usa para búsqueda lineal
+        drawTree(); // Redibuja el árbol completo
+    }
+}
+
+/* Eliminar un valor */
+function deleteValue() {
+    let v = parseInt(valueInput.value);
+
+    if (!isNaN(v)) {
+        tree.delete(v);
+        dataset = dataset.filter(x => x !== v);
+        drawTree();
+    }
+}
+
+/* Buscar un valor */
+function searchValue() {
+    let v = parseInt(valueInput.value);
+    alert(tree.search(v) ? "Encontrado" : "No encontrado");
+}
+
+/* Mostrar recorridos del árbol */
+function showTraversals() {
+    let pre = [];
+    let ino = [];
+    let post = [];
+
+    tree.preorder(tree.root, pre);
+    tree.inorder(tree.root, ino);
+    tree.postorder(tree.root, post);
+
+    traversals.innerHTML =
+        "<strong>Preorden:</strong> " + pre.join(", ") +
+        "<br><strong>Inorden:</strong> " + ino.join(", ") +
+        "<br><strong>Postorden:</strong> " + post.join(", ");
+
+    altura.innerHTML = "Altura del árbol: " + tree.height();
+}
+
+/* ============================================================
+   PRUEBAS DE TIEMPOS: lineal vs ABB
+   ============================================================ */
+function runTimeTests() {
+    let table = document.getElementById("timeTable");
+
+    /* Reiniciar tabla */
+    table.innerHTML = `
+        <tr>
+            <th>Valor</th>
+            <th>Búsqueda Lineal (ms)</th>
+            <th>Búsqueda ABB (ms)</th>
+            <th>Método Más Rápido</th>
+        </tr>
+    `;
+
+    /* Tomar primeros 10 valores del dataset */
+    let pruebas = dataset.slice(0, 10);
+
+    for (let value of pruebas) {
+        /* Búsqueda lineal */
+        let t1 = performance.now();
+        dataset.includes(value);
+        let t2 = performance.now();
+        let lineal = (t2 - t1).toFixed(5);
+
+        /* Búsqueda en ABB */
+        let t3 = performance.now();
+        tree.search(value);
+        let t4 = performance.now();
+        let abb = (t4 - t3).toFixed(5);
+
+        /* Determinar ganador */
+        let mejor = abb < lineal ? "ABB" : "Lineal";
+
+        /* Agregar fila */
+        table.innerHTML += `
+            <tr>
+                <td>${value}</td>
+                <td>${lineal}</td>
+                <td>${abb}</td>
+                <td>${mejor}</td>
+            </tr>
+        `;
+    }
+}
+
+/* ============================================================
+   DIBUJAR ÁRBOL COMPLETO
+   ============================================================ */
+function drawTree() {
+    const container = document.getElementById("treeContainer");
+    container.innerHTML = ""; // Limpiar contenido previo
+
+    const height = tree.height();       // Altura del ABB
+    const levelHeight = 90;             // Espaciamiento entre niveles
+
+    /* Ajusta el tamaño del contenedor para que el árbol nunca se recorte */
+    const containerHeight = height * levelHeight + 150;
+    container.style.height = containerHeight + "px";
+
+    if (!tree.root) return;
+
+    /* Calcula posición de cada nodo */
+    positionNodes(tree.root, 0, 0, container.offsetWidth);
+
+    /* Posicionamiento recursivo */
+    function positionNodes(node, depth, left, right) {
+        if (!node) return;
+
+        let x = (left + right) / 2;  // Centro horizontal del nodo
+        let y = depth * levelHeight + 40;
+
+        drawNode(node, x, y);
+
+        /* Dibujar líneas hacia hijos */
+        if (node.left) drawLine(x, y, (left + x) / 2, y + levelHeight);
+        if (node.right) drawLine(x, y, (x + right) / 2, y + levelHeight);
+
+        /* Recorrer recursivamente */
+        positionNodes(node.left, depth + 1, left, x);
+        positionNodes(node.right, depth + 1, x, right);
+    }
+
+    /* Dibujar nodo */
+    function drawNode(node, x, y) {
+        let div = document.createElement("div");
+        div.className = "node";
+        div.style.left = x - 23 + "px"; // Centrado del círculo
+        div.style.top = y + "px";
+        div.textContent = node.value;
+        container.appendChild(div);
+    }
+
+    /* Dibujar línea */
+    function drawLine(x1, y1, x2, y2) {
+        let length = Math.sqrt((x2 - x1)**2 + (y2 - y1)**2);
+        let angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+
+        let line = document.createElement("div");
+        line.className = "line";
+        line.style.width = length + "px";
+        line.style.left = x1 + "px";
+        line.style.top = y1 + "px";
+        line.style.transform = `rotate(${angle}deg)`;
+        container.appendChild(line);
+    }
+}
+</script>
+
+</body>
+</html>
